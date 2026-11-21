@@ -1,0 +1,10 @@
+Key,File,Type,UsedInMainMenu,NoTranslate,KeepLoaded,english,Context / Alternate Text,german,spanish,french,italian,japanese,koreana,polish,brazilian,russian,turkish,schinese,tchinese
+flBagWeapons,UI,Tooltip,,,,Weapons,,,,,,,,,,,,武器,武器
+flBagTools,UI,Tooltip,,,,Tools,,,,,,,,,,,,工具,工具
+flBagMedical,UI,Tooltip,,,,Medical,,,,,,,,,,,,医疗,醫療
+flBagOther,UI,Tooltip,,,,Other,,,,,,,,,,,,其他,其他
+flBagResultPage,UI,UI,,,,{0}/{1}  •  {2} stacks,,,,,,,,,,,,{0}/{1} 页 · {2} 堆,{0}/{1} 頁 · {2} 堆
+flBagSourcePage,UI,UI,,,,P{0},,,,,,,,,,,,第{0}页,第{0}頁
+flBagSourceSlot,UI,UI,,,,Page {0} · Slot {1},,,,,,,,,,,,第 {0} 页 · 槽位 {1},第 {0} 頁 · 槽位 {1}
+flBagNoMatches,UI,UI,,,,No matching items,,,,,,,,,,,,没有匹配物品,沒有符合的物品
+flBagLocate,UI,UI,,,,Locate slot,,,,,,,,,,,,定位到原槽位,定位到原欄位

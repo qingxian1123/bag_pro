@@ -81,11 +81,19 @@ $windows = $effective['XUi_InGame/windows.xml']
 $backpack = $windows.SelectSingleNode('/windows/window[@name="windowBackpack"]')
 $nativeBackpack = $original['XUi_InGame/windows.xml'].SelectSingleNode('/windows/window[@name="windowBackpack"]')
 Assert-Condition ($backpack.GetAttribute('controller') -eq 'BackpackWindow') 'Native BackpackWindow controller retained'
-Assert-Condition ($backpack.SelectSingleNode('rect[@name="actions"]').OuterXml -ceq $nativeBackpack.SelectSingleNode('rect[@name="actions"]').OuterXml) 'Native search/filter/lock/sort actions are byte-for-byte unchanged after XML normalization'
+$actions = $backpack.SelectSingleNode('rect[@name="actions"]')
+$nativeActions = $nativeBackpack.SelectSingleNode('rect[@name="actions"]')
+$categories = $actions.SelectSingleNode('.//grid[@name="categoryFiltersArea"]')
+Assert-Condition ($categories.GetAttribute('controller') -eq 'CategoryList' -and $categories.GetAttribute('arrangement') -eq 'vertical') 'Native CategoryList is presented as a Creative-style vertical rail'
+Assert-Condition ($categories.GetAttribute('visible') -eq '{% filter_categories }') 'Category visibility still follows the native filter toggle'
+$comparisonActions = $actions.CloneNode($true)
+$comparisonCategory = $comparisonActions.SelectSingleNode('.//grid[@name="categoryFiltersArea"]')
+$null = $comparisonCategory.ParentNode.ReplaceChild($comparisonActions.OwnerDocument.ImportNode($nativeActions.SelectSingleNode('.//grid[@name="categoryFiltersArea"]'), $true), $comparisonCategory)
+Assert-Condition ($comparisonActions.OuterXml -ceq $nativeActions.OuterXml) 'Native search/filter/lock/sort controls unchanged except category rail geometry'
 Assert-Condition ($backpack.SelectNodes('.//*[@controller="Backpack"]').Count -eq 1) 'Exactly one shared Backpack controller'
 $content = $backpack.SelectSingleNode('rect[@name="content"][@controller="Backpack"]')
 Assert-Condition ($null -ne $content) 'Native bp.content navigation target retained'
-Assert-Condition ($content.GetAttribute('width') -eq '870') 'Backpack interaction area spans the full window'
+Assert-Condition ($content.GetAttribute('width') -eq $backpack.GetAttribute('width')) 'Backpack interaction area spans the full window'
 $tabs = @($content.SelectNodes('.//*[@controller="TabSelectorTab"]'))
 Assert-Condition ($tabs.Count -eq 9) 'Exactly nine inventory pages'
 $buttonGrid = $content.SelectSingleNode('.//grid[@name="flPageButtons"]')
@@ -106,13 +114,29 @@ for ($i = 0; $i -lt $tabs.Count; $i++) {
         Assert-Condition ($right -le [int]$tab.GetAttribute('width') -and $bottom -le [int]$tab.GetAttribute('height')) 'Every page grid fits its declared bounds'
         $pageSlots += [int]$grid.GetAttribute('rows') * [int]$grid.GetAttribute('cols')
     }
-    $expected = if ($i -lt 8) { 108 } else { 96 }
+    $expected = if ($i -lt 8) { 112 } else { 64 }
     Assert-Condition ($pageSlots -eq $expected) ('Page ' + ($i+1) + ' capacity = ' + $expected)
     $ranges.Add([pscustomobject]@{ Page=$i+1; FirstSlot=$slotCount+1; LastSlot=$slotCount+$pageSlots; Count=$pageSlots })
     $slotCount += $pageSlots
 }
 Assert-Condition ($slotCount -eq 960) 'Exactly 960 UI slots, no duplicate extra capacity'
 Assert-Condition ($backpack.SelectNodes('.//item_stack').Count -eq $content.SelectNodes('.//item_stack').Count) 'Every backpack item slot belongs to the shared controller'
+
+$rail = $backpack.SelectSingleNode('rect[@name="flCategoryRail"]')
+$resultPanel = $backpack.SelectSingleNode('rect[@name="flCategoryResults"]')
+$resultGrid = $resultPanel.SelectSingleNode('grid[@name="flCategoryGrid"]')
+$resultTemplate = $resultGrid.SelectSingleNode('rect')
+Assert-Condition ($rail.SelectNodes('button').Count -eq 8) 'All eight category buttons are present'
+Assert-Condition ($rail.GetAttribute('visible') -eq 'false' -and $resultPanel.GetAttribute('visible') -eq 'false') 'Category overlay stays hidden until its client controller opens it'
+Assert-Condition ($null -eq $resultPanel.SelectSingleNode('.//item_stack|.//*[@controller="ItemStack"]')) 'Category results are display buttons, not editable inventory slots'
+Assert-Condition ($resultGrid.GetAttribute('repeat_content') -eq 'true' -and $resultTemplate.GetAttribute('name') -eq 'flCategoryCell${repeat_i}') 'Result controls have distinct IDs after repetition'
+$footer = $resultPanel.SelectSingleNode('rect[@name="flCategoryFooter"]')
+$footerTop = -[int]($footer.GetAttribute('pos').Split(',')[1])
+$resultWidth = [int]$resultGrid.GetAttribute('cols') * [int]$resultGrid.GetAttribute('cell_width')
+$resultHeight = [int]$resultGrid.GetAttribute('rows') * [int]$resultGrid.GetAttribute('cell_height')
+Assert-Condition ($resultWidth -le [int]$resultPanel.GetAttribute('width') -and $resultHeight -le $footerTop -and $footerTop + [int]$footer.GetAttribute('height') -le [int]$resultPanel.GetAttribute('height')) 'Category results and locate footer fit without overlapping'
+$translations = @(Import-Csv -LiteralPath (Join-Path $modConfig 'Localization.csv'))
+Assert-Condition (@($translations | Where-Object { -not ($_.english -and $_.schinese -and $_.tchinese) }).Count -eq 0) 'All custom category labels have English and Chinese text'
 
 $deathBag = $effective['loot.xml'].SelectSingleNode('/lootcontainers/lootcontainer[@name="playerBackpack"]')
 $dimensions = $deathBag.GetAttribute('size').Split(',')
@@ -121,13 +145,19 @@ Assert-Condition ($deathSlots -eq 984) 'Death bag has 984 slots (960 + 24)'
 $deathGrid = $windows.SelectSingleNode('/windows/window[@name="windowBagStorage"]/rect[@name="content"]/scrollview/grid[@name="queue"]')
 Assert-Condition (([int]$deathGrid.GetAttribute('rows') * [int]$deathGrid.GetAttribute('cols')) -ge $deathSlots) 'Death-bag UI allocates all 984 slots'
 Assert-Condition ($null -ne $deathGrid.SelectSingleNode('../preceding-sibling::defaultscrollbar')) 'Native death-bag scrollbar retained'
-foreach ($window in $original['XUi_InGame/windows.xml'].SelectNodes('/windows/window[not(@name="windowBackpack" or @name="windowBagStorage")]')) {
+foreach ($window in $original['XUi_InGame/windows.xml'].SelectNodes('/windows/window[not(@name="windowBackpack" or @name="windowBagStorage" or @name="emptyInfoPanel" or @name="itemInfoPanel" or @name="craftingInfoPanel" or @name="buffInfoPanel")]')) {
     $name = $window.GetAttribute('name')
     $current = $windows.SelectSingleNode('/windows/window[@name="' + $name + '"]')
     if ($current.OuterXml -cne $window.OuterXml) { throw "Unexpected change to vanilla window: $name" }
 }
 $checks.Add('All unrelated vanilla windows unchanged')
-foreach ($obsolete in @('XUi/windows.xml','XUi/controls.xml','XUi/xui.xml','XUi_Common/styles.xml','XUi_InGame/templates.xml','XUi_InGame/xui.xml','progression.xml')) {
+foreach ($detailName in @('emptyInfoPanel','itemInfoPanel','craftingInfoPanel','buffInfoPanel')) {
+    $detail = $windows.SelectSingleNode('/windows/window[@name="' + $detailName + '"]')
+    $nativeDetail = $original['XUi_InGame/windows.xml'].SelectSingleNode('/windows/window[@name="' + $detailName + '"]')
+    Assert-Condition ($detail.GetAttribute('panel') -eq 'Right' -and $detail.GetAttribute('width') -eq '420') ('Detail window uses the right panel: ' + $detailName)
+    Assert-Condition ($detail.GetAttribute('controller') -eq $nativeDetail.GetAttribute('controller')) ('Native detail controller retained: ' + $detailName)
+}
+foreach ($obsolete in @('XUi/windows.xml','XUi/controls.xml','XUi/xui.xml','XUi_Common/styles.xml','XUi_InGame/xui.xml','progression.xml')) {
     Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $modConfig $obsolete))) ('Legacy/unrelated patch removed: ' + $obsolete)
 }
 
