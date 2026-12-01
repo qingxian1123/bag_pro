@@ -8,3 +8,5 @@ flBagSourcePage,UI,UI,,,,P{0},,,,,,,,,,,,第{0}页,第{0}頁
 flBagSourceSlot,UI,UI,,,,Page {0} · Slot {1},,,,,,,,,,,,第 {0} 页 · 槽位 {1},第 {0} 頁 · 槽位 {1}
 flBagNoMatches,UI,UI,,,,No matching items,,,,,,,,,,,,没有匹配物品,沒有符合的物品
 flBagLocate,UI,UI,,,,Locate slot,,,,,,,,,,,,定位到原槽位,定位到原欄位
+flBagRightDetails,UI,UI,,,,Details,,,,,,,,,,,,详情,詳情
+flBagRightOperations,UI,UI,,,,Actions,,,,,,,,,,,,操作,操作

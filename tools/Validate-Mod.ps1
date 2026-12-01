@@ -157,7 +157,45 @@ foreach ($detailName in @('emptyInfoPanel','itemInfoPanel','craftingInfoPanel','
     Assert-Condition ($detail.GetAttribute('panel') -eq 'Right' -and $detail.GetAttribute('width') -eq '420') ('Detail window uses the right panel: ' + $detailName)
     Assert-Condition ($detail.GetAttribute('controller') -eq $nativeDetail.GetAttribute('controller')) ('Native detail controller retained: ' + $detailName)
 }
-foreach ($obsolete in @('XUi/windows.xml','XUi/controls.xml','XUi/xui.xml','XUi_Common/styles.xml','XUi_InGame/xui.xml','progression.xml')) {
+
+$groups = $effective['XUi_InGame/xui.xml']
+$tabReference = $groups.SelectNodes('/xui/window_group/window[@name="windowFlRightTabs"]')
+Assert-Condition ($tabReference.Count -eq 1 -and $tabReference[0].ParentNode.GetAttribute('name') -eq 'backpack') 'Right tabs are registered only in the backpack group'
+$sharedGroups = $groups.CloneNode($true)
+$referenceToRemove = $sharedGroups.SelectSingleNode('/xui/window_group/window[@name="windowFlRightTabs"]')
+$null = $referenceToRemove.ParentNode.RemoveChild($referenceToRemove)
+Assert-Condition ($sharedGroups.OuterXml -ceq $original['XUi_InGame/xui.xml'].OuterXml) 'Native window groups retain their original membership and order'
+
+$rightTabs = $windows.SelectSingleNode('/windows/window[@name="windowFlRightTabs"]')
+Assert-Condition ($rightTabs.GetAttribute('panel') -eq 'Right' -and $rightTabs.GetAttribute('visible') -eq 'false') 'Compact tabs start hidden in the right panel'
+$rightTabButtons = $rightTabs.SelectNodes('simplebutton')
+Assert-Condition ($rightTabButtons.Count -eq 2 -and $rightTabButtons[0].name -ceq 'flRightDetails' -and $rightTabButtons[1].name -ceq 'flRightOperations') 'Compact layout has detail and operation buttons'
+$rightTabEdge = 0
+foreach ($tabButton in $rightTabButtons) {
+    $position = $tabButton.GetAttribute('pos') -split ','
+    $x = [int]$position[0]
+    Assert-Condition ($x -ge $rightTabEdge -and [int]$position[1] -eq 0 -and [int]$tabButton.height -le [int]$rightTabs.height) 'Each right tab fits its row without overlap'
+    $rightTabEdge = $x + [int]$tabButton.width
+}
+Assert-Condition ($rightTabEdge -le [int]$rightTabs.width) 'Compact tab controls fit the right panel width'
+$locale = Import-Csv -LiteralPath (Join-Path $modConfig 'Localization.csv')
+foreach ($tabButton in $rightTabButtons) {
+    $matchingCaption = @($locale | Where-Object Key -CEQ $tabButton.caption_key)
+    Assert-Condition ($matchingCaption.Count -eq 1 -and $matchingCaption[0].english -and $matchingCaption[0].schinese -and $matchingCaption[0].tchinese) ('Compact tab caption is localized: ' + $tabButton.name)
+}
+foreach ($groupName in @('character', 'workstation_forge')) {
+    $rightNames = foreach ($reference in $groups.SelectNodes('/xui/window_group[@name="' + $groupName + '"]/window')) {
+        $definition = $windows.SelectSingleNode('/windows/window[@name="' + $reference.name + '"]')
+        if ($definition.GetAttribute('panel') -eq 'Right') { $reference.name }
+    }
+    $expected = if ($groupName -eq 'character') {
+        'buffInfoPanel,ActiveBuffsWindow'
+    } else {
+        'craftingInfoPanel,windowToolsForge,windowFuel,windowForgeInput,windowOutput'
+    }
+    Assert-Condition (($rightNames -join ',') -ceq $expected) ('Right-side windows preserve native operation order: ' + $groupName)
+}
+foreach ($obsolete in @('XUi/windows.xml','XUi/controls.xml','XUi/xui.xml','XUi_Common/styles.xml','progression.xml')) {
     Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $modConfig $obsolete))) ('Legacy/unrelated patch removed: ' + $obsolete)
 }
 

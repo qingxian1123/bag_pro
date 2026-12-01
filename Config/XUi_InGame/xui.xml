@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<configs>
+  <append xpath="/xui/window_group[@name='backpack']">
+    <window name="windowFlRightTabs" />
+  </append>
+</configs>

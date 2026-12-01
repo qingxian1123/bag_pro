@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <configs>
+  <append xpath="/windows">
+    <window name="windowFlRightTabs" panel="Right" width="420" height="36" cursor_area="true" visible="false">
+      <simplebutton name="flRightDetails" pos="0,0" width="208" height="36" caption_key="flBagRightDetails" font_size="23" />
+      <simplebutton name="flRightOperations" pos="212,0" width="208" height="36" caption_key="flBagRightOperations" font_size="23" />
+    </window>
+  </append>
   <!-- V3.4.0 b10: preserve BackpackWindow, header and the complete native actions row. -->
   <set xpath="/windows/window[@name='windowBackpack']/@width">952</set>
   <set xpath="/windows/window[@name='windowBackpack']/@height">643</set>

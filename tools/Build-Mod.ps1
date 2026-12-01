@@ -23,7 +23,7 @@ $null = New-Item -ItemType Directory -Force -Path $work, $dist
 & (Join-Path $PSScriptRoot 'Validate-Mod.ps1') -GamePath $game
 $dll = Join-Path $work 'BackpackCategories.dll'
 $compilerReferences = $references | ForEach-Object { '/reference:' + $_ }
-$sources = 'CategoryMod.cs', 'CategoryView.cs' | ForEach-Object { Join-Path $root ('src/' + $_) }
+$sources = 'BackpackLayout.cs', 'CategoryMod.cs', 'CategoryView.cs' | ForEach-Object { Join-Path $root ('src/' + $_) }
 & $dotnet $compiler /nologo /nostdlib+ /target:library /langversion:latest /optimize+ /deterministic+ "/out:$dll" @compilerReferences @sources
 if ($LASTEXITCODE -ne 0) { throw "Mod assembly compilation failed ($LASTEXITCODE)." }
 
